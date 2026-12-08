@@ -80,3 +80,89 @@ def move_pacman(direction, screen):
     
     check_collision(screen)  # Check if Pac-Man collides with a ghost
 
+def move_ghosts(screen):
+    directions = [(0, 1), (0, -1), (1, 0), (-1, 0)]  # Right, Left, Down, Up
+    for ghost in ghost_positions:
+        row, col = ghost
+        random.shuffle(directions)  # Randomize movement direction
+        
+        for dr, dc in directions:
+            new_row, new_col = row + dr, col + dc
+            
+            if maze[new_row][new_col] in [0, 2]:  # Check if new position is an empty path or pellet
+                maze[row][col] = 0  # Restore empty path
+                if (row, col) in pellet_positions:
+                    maze[row][col] = 2  # Restore pellet if ghost was on one
+                
+                ghost[0], ghost[1] = new_row, new_col  # Update ghost position
+                maze[new_row][new_col] = 3  # Move ghost
+                break
+    check_collision(screen)  # Check if a ghost has collided with Pac-Man
+
+def check_collision(screen):
+    global lives, pacman_pos
+    for ghost in ghost_positions:
+        if pacman_pos == ghost:  # Check if Pac-Man and a ghost occupy the same position
+            lives -= 1  # Decrease lives count
+            
+            if lives > 0:
+                display_message(screen, "You lost a life!", RED)  # Show a message if lives remain
+            if lives == 0:
+                display_message(screen, "Game Over!", RED)  # Show game over message
+                pygame.quit()
+                exit()
+            
+            # Reset Pac-Man position and update the maze immediately
+            old_row, old_col = pacman_pos
+            maze[old_row][old_col] = 0  # Clear old position
+            pacman_pos = [1, 1]  # Reset Pac-Man to the starting position
+            maze[1][1] = 4  # Place Pac-Man back on the grid
+
+def display_message(screen, message, color=WHITE):
+    font = pygame.font.Font(None, 50)  # Set the font size to 50
+    text = font.render(message, True, color)  # Render the message text
+    text_rect = text.get_rect(center=(WIDTH // 2, HEIGHT // 2))  # Center the text on the screen
+    
+    screen.blit(text, text_rect)  # Draw the message on the screen
+    pygame.display.flip()  # Update the display to show the message
+    pygame.time.delay(2000)  # Pause for 2 seconds before continuing
+
+def main():
+    screen = pygame.display.set_mode((WIDTH, HEIGHT))  # Create the game window
+    pygame.display.set_caption("Pac-Man (Beginner Version)")  # Set window title
+    clock = pygame.time.Clock()  # Initialize game clock
+    
+    while True:
+        screen.fill(BLACK)  # Clear screen to black before drawing
+        draw_maze(screen)  # Render the maze and all game elements
+        
+        # Display score and lives
+        font = pygame.font.Font(None, 36)
+        score_text = font.render(f"Score: {score}", True, WHITE)
+        lives_text = font.render(f"Lives: {lives}", True, WHITE)
+        screen.blit(score_text, (10, 10))
+        screen.blit(lives_text, (WIDTH - 100, 10))
+        
+        move_ghosts(screen)  # Update ghost positions
+        pygame.display.flip()  # Update the display with new frame
+        
+        # Handle user inputs
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                pygame.quit()
+                exit()
+            elif event.type == pygame.KEYDOWN:
+                if event.key == pygame.K_UP:
+                    move_pacman("UP", screen)
+                elif event.key == pygame.K_DOWN:
+                    move_pacman("DOWN", screen)
+                elif event.key == pygame.K_LEFT:
+                    move_pacman("LEFT", screen)
+                elif event.key == pygame.K_RIGHT:
+                    move_pacman("RIGHT", screen)
+        
+        clock.tick(5)  # Control game speed
+    
+if __name__ == "__main__":
+    main()
+
